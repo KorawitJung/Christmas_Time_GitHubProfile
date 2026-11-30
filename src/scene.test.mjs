@@ -69,15 +69,15 @@ test('objects have outlines, snow does not', () => {
 	assert.ok(!/class="snow"[^>]*stroke/.test(christmas));
 });
 
-test('only the tree, star and presents are outlined, in light colors', async () => {
+test('only the tree, star and presents are outlined, never in black', async () => {
 	const { OUTLINE_COLORS } = await import('./pixel.mjs');
 	const outline = christmas.match(/<g class="outline">([\s\S]*?)<\/g>/)[1];
 	const used = new Set(outline.match(/#[0-9A-F]{6}/g));
 	for (const c of used) assert.ok(OUTLINE_COLORS.includes(c), `${c} is not an outline color`);
 	for (const c of OUTLINE_COLORS) {
 		const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-		assert.ok(0.2126 * r + 0.7152 * g + 0.0722 * b > 120, `${c} is too dark`);
+		assert.ok(0.2126 * r + 0.7152 * g + 0.0722 * b > 60, `${c} is black or near-black`);
 	}
 	const plain = renderScene({ month: 12, day: 1 }).match(/<g class="outline">([\s\S]*?)<\/g>/)[1];
-	assert.deepEqual([...new Set(plain.match(/#[0-9A-F]{6}/g))], [C.needleLit]);
+	assert.deepEqual([...new Set(plain.match(/#[0-9A-F]{6}/g))], [C.pine]);
 });

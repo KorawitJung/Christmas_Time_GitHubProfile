@@ -300,7 +300,7 @@ function tree(balls) {
 	const glow = bg(`<rect x="40" y="0" width="520" height="${H}" fill="url(#treeGlow)"/>`);
 	const out = [];
 	out.push(`<rect x="${TREE_X - 14}" y="${TREE_BOTTOM - 6}" width="28" height="22" fill="${C.woodDark}"/>`);
-	out.push(`<path d="M${TREE_X - 52} ${TREE_BOTTOM + 14} h104 l-12 30 h-80 z" fill="${C.goldDeep}"/>`);
+	out.push(`<path d="M${TREE_X - 52} ${TREE_BOTTOM + 14} h104 l-12 30 h-80 z" fill="${C.wood}"/>`);
 	const rand = rng(5);
 	for (let tier = 0; tier < 5; tier++) {
 		const y0 = TREE_TOP + tier * (TREE_BOTTOM - TREE_TOP) / 5 - (tier ? 22 : 0);

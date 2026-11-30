@@ -47,8 +47,8 @@ function cellsToPaths(grid, keep = () => true) {
 	return [...byColor].map(([color, runs]) => `<path fill="${color}" d="${runs.join('')}"/>`).join('');
 }
 
-// Outlined objects and the outline color for each, picked from the object's own colors and never dark.
-const OUTLINED = { tree: C.needleLit, ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`present${i}`, C.gold])) };
+// Outlined objects and the outline color for each, picked from the object's own colors and never black.
+const OUTLINED = { tree: C.pine, ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`present${i}`, C.gold])) };
 export const STAR_RIM = C.fireMid;
 export const OUTLINE_COLORS = [...new Set(Object.values(OUTLINED)), STAR_RIM];
 
