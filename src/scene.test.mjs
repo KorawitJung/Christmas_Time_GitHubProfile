@@ -1,14 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderScene, ballSlots } from './scene.mjs';
+import { vectorScene, ballSlots, PIXEL } from './scene.mjs';
+import { renderScene } from './pixel.mjs';
 import { localDate } from './render.mjs';
 import { PALETTE, to18Bit } from './palette.mjs';
 
 const count = (svg, cls) => (svg.match(new RegExp(`class="${cls}"`, 'g')) || []).length;
+const christmas = renderScene({ month: 12, day: 25 });
 
 for (const [month, day, balls, presents] of [[12, 1, 1, false], [12, 15, 15, false], [12, 24, 24, true], [12, 26, 26, true], [12, 27, 27, false], [1, 31, 31, false], [12, 31, 31, false]]) {
 	test(`${month}/${day} has ${balls} balls and ${presents ? 'presents' : 'no presents'}`, () => {
-		const svg = renderScene({ month, day });
+		const svg = vectorScene({ month, day });
 		assert.equal(count(svg, 'ball'), balls);
 		assert.equal(count(svg, 'present') > 0, presents);
 	});
@@ -18,41 +20,45 @@ test('the tree has room for 31 balls', () => {
 	assert.ok(ballSlots().length >= 31);
 });
 
-test('every color is in the palette', () => {
-	const svg = renderScene({ month: 12, day: 25 });
-	const colors = new Set(svg.match(/#[0-9A-Fa-f]{6}/g));
-	for (const c of colors) assert.ok(PALETTE.has(c.toUpperCase()), `${c} is not in the palette`);
+test('the title states the ornament count', () => {
+	assert.match(christmas, /<title>[^<]*25 ornaments/);
 });
 
-test('no script in the image', () => {
-	assert.ok(!/<script/i.test(renderScene({ month: 12, day: 1 })));
+test('every color in the image is 18-bit', () => {
+	for (const c of new Set(christmas.match(/#[0-9A-F]{6}/g))) assert.equal(c, to18Bit(c));
+	for (const c of PALETTE) assert.equal(c, to18Bit(c));
+	assert.equal(to18Bit('#030303'), '#040404');
+});
+
+test('the image is pixels only, so it looks the same at every size', () => {
+	assert.ok(!/<filter|Gradient|<use|<circle|<ellipse|<polygon|<script/.test(christmas));
+	const body = christmas.replace(/<title>[^<]*<\/title>/, '');
+	const coords = [
+		...[...body.matchAll(/ d="([^"]*)"/g)].flatMap(m => m[1].match(/-?\d+(\.\d+)?/g)),
+		...[...body.matchAll(/ (?:x|y|width|height)="([^"]*)"/g)].map(m => m[1]),
+		...[...body.matchAll(/type="translate" values="([^"]*)"/g)].flatMap(m => m[1].match(/-?\d+(\.\d+)?/g)),
+	].map(Number).filter(v => v !== 960 && v !== 540);
+	assert.ok(coords.length > 1000);
+	for (const v of coords) assert.equal(Math.abs(v) % PIXEL, 0, `${v} is off the ${PIXEL}px grid`);
+});
+
+test('the fire, lights, snow and star move', () => {
+	assert.equal(count(christmas, 'flame'), 7);
+	assert.ok(count(christmas, 'light') > 50);
+	assert.ok(count(christmas, 'snow') > 5);
+	assert.equal(count(christmas, 'star'), 1);
 });
 
 test('the sleigh crosses once every 60 seconds', () => {
-	assert.match(renderScene({ month: 12, day: 1 }), /class="sleigh"[\s\S]*?dur="60s"/);
+	assert.match(christmas, /class="sleigh"[\s\S]*?dur="60s"/);
+});
+
+test('no rocking chair and still stockings', () => {
+	const svg = vectorScene({ month: 12, day: 1 });
+	assert.ok(!svg.includes('class="chair"'));
+	assert.ok(!/class="stocking"[^]*?type="rotate"/.test(svg));
 });
 
 test('the date uses Bangkok time', () => {
 	assert.deepEqual(localDate(new Date('2026-12-23T18:00:00Z'), 'Asia/Bangkok'), { year: 2026, month: 12, day: 24 });
-});
-
-test('every palette color is 18-bit', () => {
-	for (const c of PALETTE) assert.equal(c, to18Bit(c));
-	assert.equal(to18Bit('#FFFFFF'), '#FFFFFF');
-	assert.equal(to18Bit('#030303'), '#040404');
-});
-
-test('the pixel layer covers a smooth copy of the scene', () => {
-	assert.ok(renderScene({ month: 12, day: 1 }).includes('<use href="#scene"/><use href="#scene" filter="url(#pixel)"/>'));
-});
-
-test('no rocking chair, still stockings, a star on top', () => {
-	const svg = renderScene({ month: 12, day: 1 });
-	assert.ok(!svg.includes('class="chair"'));
-	assert.ok(!/class="stocking"[^]*?type="rotate"/.test(svg));
-	assert.equal(count(svg, 'star'), 1);
-});
-
-test('the image has an intrinsic size, so the pixel filter runs at full resolution', () => {
-	assert.match(renderScene({ month: 12, day: 1 }), /<svg [^>]*width="960" height="540"/);
 });

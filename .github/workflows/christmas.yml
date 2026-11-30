@@ -21,6 +21,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
       - name: Unit tests
         run: node --test src/*.test.mjs
       - name: Draw today's room

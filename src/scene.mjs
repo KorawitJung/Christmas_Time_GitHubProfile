@@ -25,6 +25,10 @@ function rng(seed) {
 	};
 }
 
+export const FRAMES = 8;
+let fireFrame = 0;
+let lights = [];
+
 const n = v => Math.round(v * 10) / 10;
 const pts = list => list.map(([x, y]) => `${n(x)},${n(y)}`).join(' ');
 const poly = (list, fill, extra = '') => `<polygon points="${pts(list)}" fill="${fill}"${extra}/>`;
@@ -62,12 +66,10 @@ export function ballSlots() {
 	return slots;
 }
 
-function blink(rand) {
-	return `<animate attributeName="opacity" values="1;0.25;1" dur="${(1 + rand() * 1.6).toFixed(2)}s" begin="${(-rand() * 2).toFixed(2)}s" repeatCount="indefinite"/>`;
-}
-
-function fairyLight(x, y, color, rand, size = 1) {
-	return `<g>${`<circle cx="${n(x)}" cy="${n(y)}" r="${n(7 * size)}" fill="${color}" opacity="0.35" filter="url(#soft)"/>`}<circle class="light" cx="${n(x)}" cy="${n(y)}" r="${n(2.2 * size)}" fill="${C.fireCore}"/>${blink(rand)}</g>`;
+// Lights are drawn later as blinking pixels, so the vector scene only records where they go.
+function fairyLight(x, y, color, rand) {
+	lights.push({ x, y, color, dur: 0.6 + rand() * 1.2, begin: -rand() * 2 });
+	return '';
 }
 
 function defs() {
@@ -75,7 +77,6 @@ function defs() {
 	const linear = (id, stops, extra = '') => `<linearGradient id="${id}"${extra}>${stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</linearGradient>`;
 	const [fx, fy] = P(0.55, 0.85);
 	return `<defs>
-	<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
 	<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
 	<filter id="haze" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter>
 	${linear('backWall', [[0, C.wallDark], [0.6, C.wall], [1, C.wallLight]], ' x1="0" y1="0" x2="1" y2="0.3"')}
@@ -116,26 +117,13 @@ function room() {
 }
 
 function windowView() {
-	const rand = rng(7);
-	const flakes = [];
-	for (let i = 0; i < 40; i++) {
-		const fx = 32 + rand() * 136;
-		const dur = (7 + rand() * 7).toFixed(1);
-		const r = (1 + rand() * 1.8).toFixed(1);
-		flakes.push(`<circle class="snow" cx="${n(fx)}" cy="20" r="${r}" fill="${C.snow}" opacity="${(0.6 + rand() * 0.4).toFixed(2)}"><animateTransform attributeName="transform" type="translate" values="0 0;6 140;-4 300" dur="${dur}s" begin="${(-rand() * 14).toFixed(1)}s" repeatCount="indefinite"/></circle>`);
-	}
-	const sleigh = `<g class="sleigh" fill="${C.skyTop}">
-		<path d="M0 10 l4 -6 l2 4 l6 -1 l3 -5 l2 5 v4 h-17 z"/><path d="M20 10 l4 -6 l2 4 l6 -1 l3 -5 l2 5 v4 h-17 z"/>
-		<path d="M42 4 h18 l4 -6 v12 h-22 z"/><path d="M40 12 h28" stroke="${C.skyTop}" stroke-width="1.5"/><circle cx="54" cy="0" r="3"/>
-		<animateTransform attributeName="transform" type="translate" values="-80 110;-80 110;190 70;190 70" keyTimes="0;0.0001;0.11;1" dur="60s" repeatCount="indefinite"/>
-	</g>`;
 	const hills = `<path d="M30 270 Q70 248 110 262 T170 255 V300 H30 Z" fill="${C.snow}"/><path d="M30 285 Q90 268 170 280 V300 H30 Z" fill="${C.silver}"/>`;
 	const pines = [48, 70, 140, 158].map((x, i) => `<path d="M${x} ${262 - i % 2 * 6} l-8 18 h16 z" fill="${C.skyTop}" opacity="0.8"/>`).join('');
 	return `<g transform="translate(-10 -60) scale(1.25)"><path d="M22 308 V108 Q100 6 178 108 V308 Z" fill="url(#woodGrad)"/>
 	<g clip-path="url(#win)">
 		<rect x="20" y="10" width="160" height="300" fill="url(#skyGrad)"/>
 		<circle cx="140" cy="80" r="28" fill="url(#moon)"/><circle cx="140" cy="80" r="9" fill="${C.snow}"/>
-		${sleigh}${pines}${hills}${flakes.join('')}
+		${pines}${hills}
 	</g>
 	<path d="M100 46 V300 M30 160 H170 M30 230 H170" stroke="${C.woodDark}" stroke-width="6"/>
 	<path d="M30 300 V110 Q100 20 170 110 V300" fill="none" stroke="${C.woodLight}" stroke-width="2" opacity="0.6"/>
@@ -166,9 +154,19 @@ function tongue(w, h, rand) {
 	return `M${n(-w)} 0 C${n(-w)} ${n(-th * 0.22)} ${n(ml[0])} ${n(ml[1] + th * 0.12)} ${n(ml[0])} ${n(ml[1])} C${n(ml[0])} ${n(ml[1] - th * 0.2)} ${n(tx - w * 0.15)} ${n(-th * 0.82)} ${n(tx)} ${n(-th)} C${n(tx + w * 0.08)} ${n(-th * 0.78)} ${n(mr[0])} ${n(mr[1] - th * 0.16)} ${n(mr[0])} ${n(mr[1])} C${n(mr[0])} ${n(mr[1] + th * 0.14)} ${n(w)} ${n(-th * 0.22)} ${n(w)} 0 Z`;
 }
 
+function lerpPath(a, b, t) {
+	const number = /-?\d+(\.\d+)?/g;
+	const nums = b.match(number).map(Number);
+	let i = 0;
+	return a.replace(number, v => n(Number(v) + (nums[i++] - Number(v)) * t));
+}
+
 function flame(x, y, w, h, fill, dur, begin, rand, filter = 'haze') {
-	const frames = [0, 1, 2, 3].map(() => tongue(w, h, rand));
-	return `<path class="flame" transform="translate(${n(x)} ${n(y)})" d="${frames[0]}" fill="${fill}" filter="url(#${filter})"><animate attributeName="d" values="${[...frames, frames[0]].join(';')}" dur="${dur}s" begin="${begin}s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1;0.4 0 0.6 1;0.4 0 0.6 1"/></path>`;
+	const shapes = [0, 1, 2, 3].map(() => tongue(w, h, rand));
+	const k = (fireFrame + Math.floor(-begin * 4)) % FRAMES;
+	const a = Math.floor(k / 2), t = (k % 2) / 2;
+	const d = lerpPath(shapes[a], shapes[(a + 1) % 4], t);
+	return `<path transform="translate(${n(x)} ${n(y)})" d="${d}" fill="${fill}" filter="url(#${filter})"/>`;
 }
 
 function fireDefs() {
@@ -195,7 +193,7 @@ function log(x1, y1, x2, y2, r) {
 function fire(bx, by, s) {
 	const rand = rng(77);
 	const out = [fireDefs()];
-	out.push(`<ellipse cx="${n(bx)}" cy="${n(by - 30 * s)}" rx="${n(80 * s)}" ry="${n(60 * s)}" fill="${C.glow}" opacity="0.35" filter="url(#blur)"><animate attributeName="opacity" values="0.35;0.2;0.42;0.28;0.35" dur="1.3s" repeatCount="indefinite"/></ellipse>`);
+	out.push(`<ellipse cx="${n(bx)}" cy="${n(by - 30 * s)}" rx="${n(80 * s)}" ry="${n(60 * s)}" fill="${C.glow}" opacity="0.35" filter="url(#blur)"/>`);
 	out.push(log(bx - 56 * s, by - 2, bx + 40 * s, by - 18 * s, 9 * s), log(bx + 58 * s, by - 2, bx - 30 * s, by - 16 * s, 8 * s));
 	const layer = (count, spread, w, h, fill, filter, durBase) => {
 		for (let i = 0; i < count; i++) {
@@ -208,15 +206,17 @@ function fire(bx, by, s) {
 	layer(5, 76, 15, 86, 'url(#flameMid)', 'haze', 0.7);
 	layer(4, 46, 10, 54, 'url(#flameCore)', 'haze', 0.55);
 	out.push(log(bx - 48 * s, by + 4, bx + 50 * s, by - 4 * s, 10 * s));
-	out.push(`<ellipse cx="${n(bx)}" cy="${n(by + 4)}" rx="${n(62 * s)}" ry="${n(9 * s)}" fill="url(#emberBed)"><animate attributeName="opacity" values="1;0.75;1;0.85;1" dur="0.9s" repeatCount="indefinite"/></ellipse>`);
+	out.push(`<ellipse cx="${n(bx)}" cy="${n(by + 4)}" rx="${n(62 * s)}" ry="${n(9 * s)}" fill="url(#emberBed)" opacity="${[1, 0.8, 0.95, 0.75, 1, 0.85, 0.9, 0.8][fireFrame]}"/>`);
 	for (let i = 0; i < 14; i++) {
 		const ex = bx + (rand() - 0.5) * 110 * s;
-		out.push(`<circle cx="${n(ex)}" cy="${n(by + 2 + (rand() - 0.5) * 8 * s)}" r="${n(1 + rand() * 1.5)}" fill="${C.ember}">${blink(rand)}</circle>`);
+		const ey = by + 2 + (rand() - 0.5) * 8 * s, er = 1 + rand() * 1.5;
+		if ((fireFrame + i) % 3) out.push(`<circle cx="${n(ex)}" cy="${n(ey)}" r="${n(er)}" fill="${C.ember}"/>`);
 	}
 	for (let i = 0; i < 4; i++) {
 		const wx = bx + (rand() - 0.5) * 40 * s;
 		const dur = (1.1 + rand() * 0.6).toFixed(2), begin = (-rand() * 2).toFixed(2);
-		out.push(`<ellipse cx="${n(wx)}" cy="${n(by - 80 * s)}" rx="${n(3 * s)}" ry="${n(7 * s)}" fill="${C.fireMid}" filter="url(#haze)"><animateTransform attributeName="transform" type="translate" values="0 0;${n((rand() - 0.5) * 10)} -${n(40 * s)}" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/></ellipse>`);
+		const p = ((fireFrame + i * 2) % FRAMES) / FRAMES, drift = (rand() - 0.5) * 10;
+		out.push(`<ellipse cx="${n(wx + drift * p)}" cy="${n(by - 80 * s - 40 * s * p)}" rx="${n(3 * s)}" ry="${n(7 * s)}" fill="${C.fireMid}" opacity="${n(0.9 * (1 - p))}" filter="url(#haze)"/>`);
 	}
 	return out.join('');
 }
@@ -234,7 +234,8 @@ function fireplace() {
 	out.push(fire(bx, by, s));
 	for (let i = 0; i < 9; i++) {
 		const ex = bx + (rand() - 0.5) * 70 * s;
-		out.push(`<circle class="ember" cx="${n(ex)}" cy="${n(by - 30 * s)}" r="1.6" fill="${C.ember}"><animateTransform attributeName="transform" type="translate" values="0 0;${n((rand() - 0.5) * 16)} -${n(70 * s)}" dur="${(1.6 + rand() * 1.4).toFixed(2)}s" begin="${(-rand() * 2).toFixed(2)}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="${(1.6 + rand() * 1.4).toFixed(2)}s" begin="${(-rand() * 2).toFixed(2)}s" repeatCount="indefinite"/></circle>`);
+		const p = ((fireFrame + i) % FRAMES) / FRAMES, drift = (rand() - 0.5) * 16;
+		if (p < 0.75) out.push(`<circle cx="${n(ex + drift * p)}" cy="${n(by - 30 * s - 70 * s * p)}" r="2.4" fill="${C.ember}"/>`);
 	}
 	const a0 = 0.08, a1 = 0.95, top = 0.36, bot = 0.43;
 	const face = [outward(P(a0, top), a0, 1), outward(P(a1, top), a1, 1), outward(P(a1, bot), a1, 1), outward(P(a0, bot), a0, 1)];
@@ -343,7 +344,7 @@ function tree(balls) {
 		const r = k % 2 ? r2 : r1;
 		return [TREE_X + Math.cos(a) * r, TREE_TOP - 4 + Math.sin(a) * r];
 	});
-	out.push(`<circle cx="${TREE_X}" cy="${TREE_TOP - 4}" r="34" fill="${C.lightWarm}" opacity="0.4" filter="url(#blur)"><animate attributeName="opacity" values="0.45;0.15;0.45" dur="2.4s" repeatCount="indefinite"/></circle>`);
+	out.push(`<circle cx="${TREE_X}" cy="${TREE_TOP - 4}" r="34" fill="${C.lightWarm}" opacity="0.4" filter="url(#blur)"/>`);
 	return out.join('');
 }
 
@@ -373,64 +374,23 @@ function presents() {
 }
 
 function lighting() {
-	return `<rect class="glow" width="${W}" height="${H}" fill="url(#fireGlow)"><animate attributeName="opacity" values="1;0.7;1.1;0.8;1" dur="1.4s" repeatCount="indefinite"/></rect>
+	return `<rect width="${W}" height="${H}" fill="url(#fireGlow)"/>
 	<rect width="${W}" height="${H}" fill="url(#vignette)"/>`;
 }
 
-export function renderScene({ month, day }) {
-	const balls = ballCount(day);
-	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" overflow="hidden" style="overflow:hidden" role="img">
-<title>A cozy Christmas room. ${balls} ornaments on the tree today.</title>
-${defs()}${pixelFilter()}<defs><g id="scene">${room()}${windowView()}${fireplace()}${stockings()}${tree(balls)}${hasPresents(month, day) ? presents() : ''}${lighting()}</g></defs>
-<g clip-path="url(#frame)"><use href="#scene"/><use href="#scene" filter="url(#pixel)"/>${pixelStar()}</g>
-</svg>
-`;
+// The smooth scene, used only at build time as the source for the pixels.
+export function vectorScene({ month, day }, frame = 0) {
+	fireFrame = frame;
+	lights = [];
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+${defs()}<g clip-path="url(#frame)">${room()}${windowView()}${fireplace()}${stockings()}${tree(ballCount(day))}${hasPresents(month, day) ? presents() : ''}${lighting()}</g>
+</svg>`;
+}
+
+export function sceneLights(date) {
+	vectorScene(date);
+	return lights;
 }
 
 export const PIXEL = 8;
-
-// Samples one pixel per PIXEL×PIXEL block, grows it to fill the block, then snaps each channel to 64 levels.
-function pixelFilter() {
-	const half = PIXEL / 2;
-	const levels = Array.from({ length: 64 }, (_, i) => (i / 63).toFixed(4)).join(' ');
-	return `<defs><filter id="pixel" x="0" y="0" width="${W}" height="${H}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-	<feFlood x="${half}" y="${half}" width="1" height="1" flood-color="black"/>
-	<feComposite width="${PIXEL}" height="${PIXEL}"/>
-	<feTile result="grid"/>
-	<feComposite in="SourceGraphic" in2="grid" operator="in"/>
-	<feMorphology operator="dilate" radius="${half}"/>
-	<feComponentTransfer><feFuncR type="discrete" tableValues="${levels}"/><feFuncG type="discrete" tableValues="${levels}"/><feFuncB type="discrete" tableValues="${levels}"/></feComponentTransfer>
-	</filter></defs>`;
-}
-
-function starPoints(cx, cy, outer, inner) {
-	return Array.from({ length: 10 }, (_, k) => {
-		const a = -Math.PI / 2 + (k * Math.PI) / 5;
-		const r = k % 2 ? inner : outer;
-		return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
-	});
-}
-
-function inside([x, y], polygon) {
-	let hit = false;
-	for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-		const [xi, yi] = polygon[i], [xj, yj] = polygon[j];
-		if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
-	}
-	return hit;
-}
-
-// The tree-top star, drawn straight onto the pixel grid so its five points stay sharp.
-function pixelStar() {
-	const cx = Math.round(TREE_X / PIXEL) * PIXEL, cy = 40;
-	const outer = starPoints(cx, cy, 44, 18), core = starPoints(cx, cy, 24, 10);
-	const cells = [];
-	for (let y = cy - 48; y < cy + 48; y += PIXEL) {
-		for (let x = cx - 48; x < cx + 48; x += PIXEL) {
-			const centre = [x + PIXEL / 2, y + PIXEL / 2];
-			if (inside(centre, core)) cells.push(`<rect x="${x}" y="${y}" width="${PIXEL}" height="${PIXEL}" fill="${C.fireCore}"/>`);
-			else if (inside(centre, outer)) cells.push(`<rect x="${x}" y="${y}" width="${PIXEL}" height="${PIXEL}" fill="${C.gold}"/>`);
-		}
-	}
-	return `<g class="star">${cells.join('')}<animate attributeName="opacity" values="1;0.8;1" dur="2.4s" repeatCount="indefinite"/></g>`;
-}
+export { W, H, TREE_X };

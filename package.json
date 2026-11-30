@@ -1,0 +1,27 @@
+{
+  "name": "christmas_time_githubprofile",
+  "version": "1.0.0",
+  "description": "<p align=\"center\">   <img src=\"https://raw.githubusercontent.com/KorawitJung/Christmas_Time_GitHubProfile/output/christmas.svg\" width=\"100%\" alt=\"A pixel-art Christmas room with a fireplace, a tree and a window with falling snow\" /> </p>",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KorawitJung/Christmas_Time_GitHubProfile.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/KorawitJung/Christmas_Time_GitHubProfile/issues"
+  },
+  "homepage": "https://github.com/KorawitJung/Christmas_Time_GitHubProfile#readme",
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

@@ -1,5 +1,5 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { renderScene } from './scene.mjs';
+import { renderScene } from './pixel.mjs';
 
 export function localDate(now, timeZone) {
 	const [year, month, day] = new Intl.DateTimeFormat('en-CA', { timeZone }).format(now).split('-').map(Number);
