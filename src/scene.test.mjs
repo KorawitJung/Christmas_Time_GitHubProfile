@@ -62,3 +62,9 @@ test('no rocking chair and still stockings', () => {
 test('the date uses Bangkok time', () => {
 	assert.deepEqual(localDate(new Date('2026-12-23T18:00:00Z'), 'Asia/Bangkok'), { year: 2026, month: 12, day: 24 });
 });
+
+test('objects have outlines, snow does not', () => {
+	assert.equal(count(christmas, 'outline'), 1);
+	assert.ok(/class="outline"><path/.test(christmas));
+	assert.ok(!/class="snow"[^>]*stroke/.test(christmas));
+});

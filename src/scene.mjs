@@ -28,6 +28,12 @@ function rng(seed) {
 export const FRAMES = 8;
 let fireFrame = 0;
 let lights = [];
+let only = null;
+
+// When only is set, the scene draws just that object on a clear background, to find its outline.
+const part = (name, svg) => (only === null || only === name ? svg : '');
+const bg = svg => (only === null ? svg : '');
+export const OBJECTS = ['rug', 'window', 'firebox', 'mantel', 'hearth', 'plant0', 'plant1', 'stocking0', 'stocking1', 'stocking2', 'stocking3', 'tree', ...Array.from({ length: 10 }, (_, i) => `present${i}`)];
 
 const n = v => Math.round(v * 10) / 10;
 const pts = list => list.map(([x, y]) => `${n(x)},${n(y)}`).join(' ');
@@ -100,6 +106,7 @@ function defs() {
 }
 
 function room() {
+	if (only !== null) return part('rug', `<ellipse cx="300" cy="470" rx="250" ry="52" fill="${C.redDark}"/>`);
 	const out = [`<rect width="${W}" height="${H}" fill="url(#backWall)"/>`];
 	for (let x = 0; x < CORNER_X; x += 46) out.push(`<rect x="${x}" y="0" width="3" height="${FLOOR_Y}" fill="${C.wallDark}" opacity="0.35"/>`);
 	out.push(poly([[0, FLOOR_Y - 46], [CORNER_X, FLOOR_Y - 46], [CORNER_X, FLOOR_Y], [0, FLOOR_Y]], C.woodDark, ' opacity="0.7"'));
@@ -119,7 +126,7 @@ function room() {
 function windowView() {
 	const hills = `<path d="M30 270 Q70 248 110 262 T170 255 V300 H30 Z" fill="${C.snow}"/><path d="M30 285 Q90 268 170 280 V300 H30 Z" fill="${C.silver}"/>`;
 	const pines = [48, 70, 140, 158].map((x, i) => `<path d="M${x} ${262 - i % 2 * 6} l-8 18 h16 z" fill="${C.skyTop}" opacity="0.8"/>`).join('');
-	return `<g transform="translate(-10 -60) scale(1.25)"><path d="M22 308 V108 Q100 6 178 108 V308 Z" fill="url(#woodGrad)"/>
+	return part('window', `<g transform="translate(-10 -60) scale(1.25)"><path d="M22 308 V108 Q100 6 178 108 V308 Z" fill="url(#woodGrad)"/>
 	<g clip-path="url(#win)">
 		<rect x="20" y="10" width="160" height="300" fill="url(#skyGrad)"/>
 		<circle cx="140" cy="80" r="28" fill="url(#moon)"/><circle cx="140" cy="80" r="9" fill="${C.snow}"/>
@@ -127,7 +134,7 @@ function windowView() {
 	</g>
 	<path d="M100 46 V300 M30 160 H170 M30 230 H170" stroke="${C.woodDark}" stroke-width="6"/>
 	<path d="M30 300 V110 Q100 20 170 110 V300" fill="none" stroke="${C.woodLight}" stroke-width="2" opacity="0.6"/>
-	<rect x="12" y="304" width="176" height="12" rx="3" fill="${C.woodLight}"/></g>`;
+	<rect x="12" y="304" width="176" height="12" rx="3" fill="${C.woodLight}"/></g>`);
 }
 
 function stoneWall() {
@@ -222,8 +229,9 @@ function fire(bx, by, s) {
 }
 
 function fireplace() {
-	const out = [stoneWall()];
+	const out = [bg(stoneWall())];
 	const rand = rng(41);
+	const at = out.length;
 	const surround = [P(0.33, 0.52), P(0.78, 0.52), P(0.78, 1), P(0.33, 1)];
 	out.push(poly(surround, C.stoneDark), poly([P(0.37, 0.57), P(0.74, 0.57), P(0.74, 0.99), P(0.37, 0.99)], C.mortar));
 	const box = [P(0.39, 0.6), P(0.72, 0.6), P(0.72, 0.99), P(0.39, 0.99)];
@@ -231,12 +239,16 @@ function fireplace() {
 	for (let i = 1; i < 5; i++) out.push(`<line x1="${n(P(0.39 + i * 0.066, 0.62)[0])}" y1="${n(P(0.39 + i * 0.066, 0.62)[1])}" x2="${n(P(0.39 + i * 0.066, 0.97)[0])}" y2="${n(P(0.39 + i * 0.066, 0.97)[1])}" stroke="${C.fireDeep}" stroke-width="2" opacity="0.35"/>`);
 	const [bx, by] = P(0.555, 0.96);
 	const s = depth(0.555);
-	out.push(fire(bx, by, s));
+	out.splice(at, out.length - at, part('firebox', out.slice(at).join('')));
+	out.push(bg(fire(bx, by, s)));
+	const embersAt = out.length;
 	for (let i = 0; i < 9; i++) {
 		const ex = bx + (rand() - 0.5) * 70 * s;
 		const p = ((fireFrame + i) % FRAMES) / FRAMES, drift = (rand() - 0.5) * 16;
 		if (p < 0.75) out.push(`<circle cx="${n(ex + drift * p)}" cy="${n(by - 30 * s - 70 * s * p)}" r="2.4" fill="${C.ember}"/>`);
 	}
+	out.splice(embersAt, out.length - embersAt, bg(out.slice(embersAt).join('')));
+	const mantelAt = out.length;
 	const a0 = 0.08, a1 = 0.95, top = 0.36, bot = 0.43;
 	const face = [outward(P(a0, top), a0, 1), outward(P(a1, top), a1, 1), outward(P(a1, bot), a1, 1), outward(P(a0, bot), a0, 1)];
 	out.push(poly([P(a0, bot), P(a1, bot), face[2], face[3]], C.mortar));
@@ -257,10 +269,10 @@ function fireplace() {
 		out.push(`<circle cx="${n(x + Math.sin(v * 30) * 5)}" cy="${n(y)}" r="9" fill="${greens[Math.floor(rand() * 3)]}"/>`);
 		if (rand() < 0.5) out.push(fairyLight(x, y, C.lightWarm, rand));
 	}
+	out.splice(mantelAt, out.length - mantelAt, part('mantel', out.slice(mantelAt).join('')));
 	const hearth = [P(0.14, 1), P(0.98, 1), outward(P(0.98, 1), 0.98, 2.2), outward(P(0.14, 1), 0.14, 2.2)];
-	out.push(poly(hearth, C.stoneMid), poly([hearth[3], hearth[2], [hearth[2][0], hearth[2][1] + 22], [hearth[3][0], hearth[3][1] + 16]], C.stoneDark));
-	out.push(`<polyline points="${pts([hearth[3], hearth[2]])}" stroke="${C.stoneLight}" stroke-width="2" fill="none"/>`);
-	out.push(poinsettia(...outward(P(0.8, 1), 0.8, 0.9), 1.5), poinsettia(...outward(P(0.9, 0.97), 0.9, 0.7), 1.6));
+	out.push(part('hearth', poly(hearth, C.stoneMid) + poly([hearth[3], hearth[2], [hearth[2][0], hearth[2][1] + 22], [hearth[3][0], hearth[3][1] + 16]], C.stoneDark) + `<polyline points="${pts([hearth[3], hearth[2]])}" stroke="${C.stoneLight}" stroke-width="2" fill="none"/>`));
+	out.push(part('plant0', poinsettia(...outward(P(0.8, 1), 0.8, 0.9), 1.5)), part('plant1', poinsettia(...outward(P(0.9, 0.97), 0.9, 0.7), 1.6)));
 	return out.join('');
 }
 
@@ -276,17 +288,18 @@ function stockings() {
 		const [x, y] = outward(P(u, 0.43), u, 0.8);
 		const s = depth(u) * 0.7;
 		const body = i % 2 ? C.redLight : C.red;
-		return `<g class="stocking" transform="translate(${n(x)} ${n(y)}) scale(${n(s)})"><g>
+		return part(`stocking${i}`, `<g class="stocking" transform="translate(${n(x)} ${n(y)}) scale(${n(s)})"><g>
 			<path d="M0 0 v6" stroke="${C.cream}" stroke-width="1.5"/>
 			<path d="M-9 14 h20 v34 q0 6 6 8 l12 4 q8 4 4 12 q-4 6 -14 4 l-20 -6 q-10 -4 -8 -14 z" fill="${body}"/>
 			<path d="M-9 14 h20 v-8 h-20 z" fill="${C.cream}"/><path d="M19 64 q8 4 4 12 q-4 6 -12 4 z" fill="${C.cream}"/>
 			<path d="M-6 22 v30" stroke="${C.redDark}" stroke-width="2" opacity="0.4"/>
-		</g></g>`;
+		</g></g>`);
 	}).join('');
 }
 
 function tree(balls) {
-	const out = [`<rect x="40" y="0" width="520" height="${H}" fill="url(#treeGlow)"/>`];
+	const glow = bg(`<rect x="40" y="0" width="520" height="${H}" fill="url(#treeGlow)"/>`);
+	const out = [];
 	out.push(`<rect x="${TREE_X - 14}" y="${TREE_BOTTOM - 6}" width="28" height="22" fill="${C.woodDark}"/>`);
 	out.push(`<path d="M${TREE_X - 52} ${TREE_BOTTOM + 14} h104 l-12 30 h-80 z" fill="${C.goldDeep}"/>`);
 	const rand = rng(5);
@@ -344,8 +357,7 @@ function tree(balls) {
 		const r = k % 2 ? r2 : r1;
 		return [TREE_X + Math.cos(a) * r, TREE_TOP - 4 + Math.sin(a) * r];
 	});
-	out.push(`<circle cx="${TREE_X}" cy="${TREE_TOP - 4}" r="34" fill="${C.lightWarm}" opacity="0.4" filter="url(#blur)"/>`);
-	return out.join('');
+	return glow + part('tree', out.join('')) + bg(`<circle cx="${TREE_X}" cy="${TREE_TOP - 4}" r="34" fill="${C.lightWarm}" opacity="0.4" filter="url(#blur)"/>`);
 }
 
 function box(x, y, w, h, d, body, ribbon) {
@@ -370,17 +382,18 @@ function presents() {
 	];
 	const [hx, hy] = outward(P(0.2, 1), 0.2, 1.2);
 	list.push([hx - 20, hy - 46, 40, 40, 18, C.red, C.cream], [hx + 26, hy - 34, 34, 30, 16, C.cream, C.red]);
-	return list.map(b => box(...b)).join('');
+	return list.map((b, i) => part(`present${i}`, box(...b))).join('');
 }
 
 function lighting() {
-	return `<rect width="${W}" height="${H}" fill="url(#fireGlow)"/>
+	return only !== null ? '' : `<rect width="${W}" height="${H}" fill="url(#fireGlow)"/>
 	<rect width="${W}" height="${H}" fill="url(#vignette)"/>`;
 }
 
 // The smooth scene, used only at build time as the source for the pixels.
-export function vectorScene({ month, day }, frame = 0) {
+export function vectorScene({ month, day }, frame = 0, object = null) {
 	fireFrame = frame;
+	only = object;
 	lights = [];
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
 ${defs()}<g clip-path="url(#frame)">${room()}${windowView()}${fireplace()}${stockings()}${tree(ballCount(day))}${hasPresents(month, day) ? presents() : ''}${lighting()}</g>
