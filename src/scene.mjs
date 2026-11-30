@@ -33,7 +33,6 @@ let only = null;
 // When only is set, the scene draws just that object on a clear background, to find its outline.
 const part = (name, svg) => (only === null || only === name ? svg : '');
 const bg = svg => (only === null ? svg : '');
-export const OBJECTS = ['rug', 'window', 'firebox', 'mantel', 'hearth', 'plant0', 'plant1', 'stocking0', 'stocking1', 'stocking2', 'stocking3', 'tree', ...Array.from({ length: 10 }, (_, i) => `present${i}`)];
 
 const n = v => Math.round(v * 10) / 10;
 const pts = list => list.map(([x, y]) => `${n(x)},${n(y)}`).join(' ');

@@ -1,6 +1,6 @@
 import { Resvg } from '@resvg/resvg-js';
 import { to18Bit, C } from './palette.mjs';
-import { vectorScene, sceneLights, ballCount, FRAMES, PIXEL, W, H, TREE_X, OBJECTS } from './scene.mjs';
+import { vectorScene, sceneLights, ballCount, FRAMES, PIXEL, W, H, TREE_X } from './scene.mjs';
 
 const COLS = W / PIXEL;
 const ROWS = Math.ceil(H / PIXEL);
@@ -47,7 +47,10 @@ function cellsToPaths(grid, keep = () => true) {
 	return [...byColor].map(([color, runs]) => `<path fill="${color}" d="${runs.join('')}"/>`).join('');
 }
 
-const darken = color => to18Bit('#' + [1, 3, 5].map(i => hex(Math.round(parseInt(color.slice(i, i + 2), 16) * 0.25))).join(''));
+// Outlined objects and the outline color for each, picked from the object's own colors and never dark.
+const OUTLINED = { tree: C.needleLit, ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`present${i}`, C.gold])) };
+export const STAR_RIM = C.fireMid;
+export const OUTLINE_COLORS = [...new Set(Object.values(OUTLINED)), STAR_RIM];
 
 // Which cells an object covers: draw it alone on a clear background and keep cells at least half filled.
 function coverage(svg) {
@@ -63,14 +66,19 @@ function coverage(svg) {
 
 const NEIGHBOURS = [[0, 1], [0, -1], [1, 0], [-1, 0]];
 
-// A one-cell dark outline just outside every object, so small objects keep all their own colors.
-// Cells that belong to another object stay as they are.
-function outlines(date, base) {
-	const masks = OBJECTS.map(name => coverage(vectorScene(date, 0, name)));
-	const anyObject = (row, col) => masks.some(m => m[row][col]);
-	const ring = (row, col) => !anyObject(row, col) && masks.some(m => NEIGHBOURS.some(([dr, dc]) => m[row + dr]?.[col + dc]));
-	const dark = base.map(line => line.map(darken));
-	return `<g class="outline">${cellsToPaths(dark, ring)}</g>`;
+// A one-cell outline just outside the tree and each present, so small objects keep all their own colors.
+// Cells that belong to another outlined object stay as they are.
+function outlines(date) {
+	const masks = Object.entries(OUTLINED).map(([name, color]) => ({ color, mask: coverage(vectorScene(date, 0, name)) }));
+	const color = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+	for (let row = 0; row < ROWS; row++) {
+		for (let col = 0; col < COLS; col++) {
+			if (masks.some(({ mask }) => mask[row][col])) continue;
+			const touching = masks.find(({ mask }) => NEIGHBOURS.some(([dr, dc]) => mask[row + dr]?.[col + dc]));
+			if (touching) color[row][col] = touching.color;
+		}
+	}
+	return `<g class="outline">${cellsToPaths(color, (row, col) => color[row][col] !== null)}</g>`;
 }
 
 function fire(date, base) {
@@ -146,7 +154,7 @@ function star() {
 		for (let x = cx - 48; x < cx + 48; x += PIXEL) {
 			if (!inStar(x, y)) continue;
 			const rim = [[PIXEL, 0], [-PIXEL, 0], [0, PIXEL], [0, -PIXEL]].some(([dx, dy]) => !inStar(x + dx, y + dy));
-			const fill = rim ? darken(C.gold) : inside([x + PIXEL / 2, y + PIXEL / 2], core) ? C.fireCore : C.gold;
+			const fill = rim ? STAR_RIM : inside([x + PIXEL / 2, y + PIXEL / 2], core) ? C.fireCore : C.gold;
 			cells.push(`<rect x="${x}" y="${y}" width="${PIXEL}" height="${PIXEL}" fill="${fill}"/>`);
 		}
 	}
@@ -158,7 +166,7 @@ export function renderScene(date) {
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" shape-rendering="crispEdges" role="img">
 <title>A pixel-art Christmas room. ${ballCount(date.day)} ornaments on the tree today.</title>
 <defs><clipPath id="frame"><rect width="${W}" height="${H}"/></clipPath></defs>
-<g clip-path="url(#frame)">${cellsToPaths(base)}${fire(date, base)}${outlines(date, base)}${snowfall(base)}${twinkle(date)}${star()}</g>
+<g clip-path="url(#frame)">${cellsToPaths(base)}${fire(date, base)}${outlines(date)}${snowfall(base)}${twinkle(date)}${star()}</g>
 </svg>
 `;
 }
