@@ -42,8 +42,8 @@ test('every palette color is 18-bit', () => {
 	assert.equal(to18Bit('#030303'), '#040404');
 });
 
-test('the whole scene is pixelated', () => {
-	assert.match(renderScene({ month: 12, day: 1 }), /<g clip-path="url\(#frame\)" filter="url\(#pixel\)">/);
+test('the pixel layer covers a smooth copy of the scene', () => {
+	assert.ok(renderScene({ month: 12, day: 1 }).includes('<use href="#scene"/><use href="#scene" filter="url(#pixel)"/>'));
 });
 
 test('no rocking chair, still stockings, a star on top', () => {
@@ -51,4 +51,8 @@ test('no rocking chair, still stockings, a star on top', () => {
 	assert.ok(!svg.includes('class="chair"'));
 	assert.ok(!/class="stocking"[^]*?type="rotate"/.test(svg));
 	assert.equal(count(svg, 'star'), 1);
+});
+
+test('the image has an intrinsic size, so the pixel filter runs at full resolution', () => {
+	assert.match(renderScene({ month: 12, day: 1 }), /<svg [^>]*width="960" height="540"/);
 });

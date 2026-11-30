@@ -379,9 +379,10 @@ function lighting() {
 
 export function renderScene({ month, day }) {
 	const balls = ballCount(day);
-	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" overflow="hidden" style="overflow:hidden" role="img">
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" overflow="hidden" style="overflow:hidden" role="img">
 <title>A cozy Christmas room. ${balls} ornaments on the tree today.</title>
-${defs()}${pixelFilter()}<g clip-path="url(#frame)" filter="url(#pixel)">${room()}${windowView()}${fireplace()}${stockings()}${tree(balls)}${hasPresents(month, day) ? presents() : ''}${lighting()}</g><g clip-path="url(#frame)">${pixelStar()}</g>
+${defs()}${pixelFilter()}<defs><g id="scene">${room()}${windowView()}${fireplace()}${stockings()}${tree(balls)}${hasPresents(month, day) ? presents() : ''}${lighting()}</g></defs>
+<g clip-path="url(#frame)"><use href="#scene"/><use href="#scene" filter="url(#pixel)"/>${pixelStar()}</g>
 </svg>
 `;
 }
