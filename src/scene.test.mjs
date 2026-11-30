@@ -49,8 +49,8 @@ test('the fire, lights, snow and star move', () => {
 	assert.equal(count(christmas, 'star'), 1);
 });
 
-test('the sleigh crosses once every 60 seconds', () => {
-	assert.match(christmas, /class="sleigh"[\s\S]*?dur="60s"/);
+test('no sleigh in the window', () => {
+	assert.ok(!christmas.includes('sleigh'));
 });
 
 test('no rocking chair and still stockings', () => {

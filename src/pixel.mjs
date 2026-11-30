@@ -102,7 +102,7 @@ function skyCells(grid) {
 	return isSky;
 }
 
-function windowLife(grid) {
+function snowfall(grid) {
 	const isSky = skyCells(grid);
 	const clip = `<clipPath id="sky">${cellsToPaths(grid, isSky).replace(/ fill="#[0-9A-F]{6}"/g, '')}</clipPath>`;
 	const cols = [...new Set(Array.from({ length: ROWS * COLS }, (_, i) => i).filter(i => isSky(Math.floor(i / COLS), i % COLS)).map(i => i % COLS))];
@@ -117,15 +117,7 @@ function windowLife(grid) {
 		const values = Array.from({ length: steps }, (_, k) => `${(k % 3 === 2 ? 1 : 0) * PIXEL * (rand() < 0.5 ? -1 : 1)} ${k * PIXEL}`).join(';');
 		return `<rect class="snow" x="${col * PIXEL}" y="${(top - 1) * PIXEL}" width="${PIXEL}" height="${PIXEL}" fill="${C.snow}" opacity="${rand() < 0.4 ? 0.6 : 1}"><animateTransform attributeName="transform" type="translate" values="${values}" calcMode="discrete" dur="${dur}s" begin="-${(rand() * Number(dur)).toFixed(1)}s" repeatCount="indefinite"/></rect>`;
 	});
-	const sprite = ['x...x...rr.', 'xx..xx.xxxx'];
-	const cells = sprite.flatMap((line, row) => [...line].map((c, col) => c === '.' ? '' : `<rect x="${col * PIXEL}" y="${row * PIXEL}" width="${PIXEL}" height="${PIXEL}" fill="${c === 'r' ? C.red : C.skyTop}"/>`)).join('');
-	const left = Math.min(...cols) - sprite[0].length, right = Math.max(...cols) + 1;
-	const crossing = right - left + 1;
-	const path = Array.from({ length: crossing }, (_, k) => `${(left + k) * PIXEL} ${(top + 3 - Math.floor(k / 6)) * PIXEL}`);
-	const crossSeconds = 6;
-	const keyTimes = [...path.map((_, k) => ((k * crossSeconds) / crossing / 60).toFixed(4)), '1'];
-	const sleigh = `<g class="sleigh">${cells}<animateTransform attributeName="transform" type="translate" values="${[...path, path.at(-1)].join(';')}" keyTimes="${keyTimes.join(';')}" calcMode="discrete" dur="60s" repeatCount="indefinite"/></g>`;
-	return `<defs>${clip}</defs><g clip-path="url(#sky)">${sleigh}${flakes.join('')}</g>`;
+	return `<defs>${clip}</defs><g clip-path="url(#sky)">${flakes.join('')}</g>`;
 }
 
 function starPoints(cx, cy, outer, inner) {
@@ -166,7 +158,7 @@ export function renderScene(date) {
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" shape-rendering="crispEdges" role="img">
 <title>A pixel-art Christmas room. ${ballCount(date.day)} ornaments on the tree today.</title>
 <defs><clipPath id="frame"><rect width="${W}" height="${H}"/></clipPath></defs>
-<g clip-path="url(#frame)">${cellsToPaths(base)}${fire(date, base)}${outlines(date, base)}${windowLife(base)}${twinkle(date)}${star()}</g>
+<g clip-path="url(#frame)">${cellsToPaths(base)}${fire(date, base)}${outlines(date, base)}${snowfall(base)}${twinkle(date)}${star()}</g>
 </svg>
 `;
 }
