@@ -79,5 +79,14 @@ test('only the tree, star and presents are outlined, never in black', async () =
 		assert.ok(0.2126 * r + 0.7152 * g + 0.0722 * b > 60, `${c} is black or near-black`);
 	}
 	const plain = renderScene({ month: 12, day: 1 }).match(/<g class="outline">([\s\S]*?)<\/g>/)[1];
-	assert.deepEqual([...new Set(plain.match(/#[0-9A-F]{6}/g))], [C.pine]);
+	assert.deepEqual([...new Set(plain.match(/#[0-9A-F]{6}/g))].sort(), [C.pine, C.wood].sort());
+});
+
+test('the pot is dark yellow with a brown outline, and the balls are bigger', async () => {
+	const { BALL_R } = await import('./scene.mjs');
+	assert.ok(BALL_R >= 9);
+	const svg = vectorScene({ month: 12, day: 1 }, 0, 'pot');
+	assert.ok(svg.includes(`fill="${C.goldDeep}"`));
+	const plain = renderScene({ month: 12, day: 1 }).match(/<g class="outline">([\s\S]*?)<\/g>/)[1];
+	assert.ok(plain.includes(`fill="${C.wood}"`));
 });

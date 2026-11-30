@@ -8,6 +8,7 @@ const FLOOR_Y = 330;
 const TREE_X = 300;
 const TREE_TOP = 52;
 const TREE_BOTTOM = 432;
+export const BALL_R = 9;
 
 export function ballCount(day) {
 	return day;
@@ -300,7 +301,7 @@ function tree(balls) {
 	const glow = bg(`<rect x="40" y="0" width="520" height="${H}" fill="url(#treeGlow)"/>`);
 	const out = [];
 	out.push(`<rect x="${TREE_X - 14}" y="${TREE_BOTTOM - 6}" width="28" height="22" fill="${C.woodDark}"/>`);
-	out.push(`<path d="M${TREE_X - 52} ${TREE_BOTTOM + 14} h104 l-12 30 h-80 z" fill="${C.wood}"/>`);
+	const pot = `<path d="M${TREE_X - 52} ${TREE_BOTTOM + 14} h104 l-12 30 h-80 z" fill="${C.goldDeep}"/>`;
 	const rand = rng(5);
 	for (let tier = 0; tier < 5; tier++) {
 		const y0 = TREE_TOP + tier * (TREE_BOTTOM - TREE_TOP) / 5 - (tier ? 22 : 0);
@@ -349,14 +350,9 @@ function tree(balls) {
 	}
 	const fills = ['url(#ballRed)', 'url(#ballGold)', 'url(#ballSilver)'];
 	ballSlots().slice(0, balls).forEach(([bx, by], i) => {
-		out.push(`<g class="ball"><circle cx="${n(bx + 1.5)}" cy="${n(by + 2)}" r="7" fill="${C.night}" opacity="0.35"/><path d="M${n(bx)} ${n(by - 12)} v4" stroke="${C.goldDeep}" stroke-width="1"/><rect x="${n(bx - 2)}" y="${n(by - 9)}" width="4" height="3" fill="${C.goldDeep}"/><circle cx="${n(bx)}" cy="${n(by)}" r="7" fill="${fills[i % 3]}"/><circle cx="${n(bx - 2.4)}" cy="${n(by - 2.4)}" r="1.6" fill="${C.snow}" opacity="0.85"/></g>`);
+		out.push(`<g class="ball"><circle cx="${n(bx + 2)}" cy="${n(by + 2.5)}" r="${BALL_R}" fill="${C.night}" opacity="0.35"/><path d="M${n(bx)} ${n(by - BALL_R - 5)} v4" stroke="${C.goldDeep}" stroke-width="1"/><rect x="${n(bx - 2.5)}" y="${n(by - BALL_R - 2)}" width="5" height="3" fill="${C.goldDeep}"/><circle cx="${n(bx)}" cy="${n(by)}" r="${BALL_R}" fill="${fills[i % 3]}"/><circle cx="${n(bx - 3)}" cy="${n(by - 3)}" r="2" fill="${C.snow}" opacity="0.85"/></g>`);
 	});
-	const star = (r1, r2) => Array.from({ length: 10 }, (_, k) => {
-		const a = -Math.PI / 2 + (k * Math.PI) / 5;
-		const r = k % 2 ? r2 : r1;
-		return [TREE_X + Math.cos(a) * r, TREE_TOP - 4 + Math.sin(a) * r];
-	});
-	return glow + part('tree', out.join('')) + bg(`<circle cx="${TREE_X}" cy="${TREE_TOP - 4}" r="34" fill="${C.lightWarm}" opacity="0.4" filter="url(#blur)"/>`);
+	return glow + part('pot', pot) + part('tree', out.join('')) + bg(`<circle cx="${TREE_X}" cy="${TREE_TOP - 4}" r="34" fill="${C.lightWarm}" opacity="0.4" filter="url(#blur)"/>`);
 }
 
 function box(x, y, w, h, d, body, ribbon) {
